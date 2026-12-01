@@ -39,20 +39,22 @@ process PATHOFACT2_TOXINS {
     python3 <<'PY'
     from pathlib import Path
 
+    # Keep only proteins made of the 20 standard amino acids (trailing stop '*' removed).
+    VALID = set("ACDEFGHIKLMNPQRSTVWY")
+
     infile = Path("${fasta_name}")
     outfile = Path("cleaned_fasta.faa")
 
     with infile.open("r") as fin, outfile.open("w") as fout:
-        records = fin.read().split(">")
-
-        for record in records:
+        for record in fin.read().split(">"):
             if not record.strip():
                 continue
 
-            _, _, seq = record.partition("\\n")
+            header, _, seq = record.partition("\\n")
+            seq = seq.replace("\\n", "").strip().upper().rstrip("*")
 
-            if "X" not in seq.replace("\\n", ""):
-                fout.write(">" + record)
+            if seq and set(seq) <= VALID:
+                fout.write(f">{header}\\n{seq}\\n")
     PY
 
     predict.py \\

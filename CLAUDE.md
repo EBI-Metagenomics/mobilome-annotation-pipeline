@@ -94,6 +94,7 @@ Annotation manifest (`--annotation_manifest`, validated by `assets/schema_manife
    - `GFF_MAPPING_COMPRESSION_AND_INDEXING` subworkflow — when user proteins are provided, produces `mobilome_clean/extra/full.gff.gz` with `.gzi` and `.csi` indexes
 
 5. **Functional annotation** (runs after mobilome prediction):
+   - `PROTEINS_STRIP_STOP` (nf-core `seqkit/replace`) removes the trailing `*` from the selected proteins (Prodigal or user) once, so all three subworkflows below get the same protein set. The PathoFact2 toxins/virulence modules still drop proteins with non-standard residues (`X`, internal `*`, etc.) themselves.
    - `PATHOFACT2` subworkflow — toxin/virulence annotation via HMMER models + DIAMOND vs VFDB + local CDsearch (or IPS if provided)
    - `AMR_ANNOTATION` subworkflow — AMRFinderPlus + DeepARG + RGI; each tool skippable
    - `BGC_ANNOTATION` subworkflow — SanntiS (needs IPS or runs InterProScan) + GECCO + antiSMASH; each tool skippable

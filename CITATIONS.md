@@ -74,6 +74,10 @@
 
   > Sanchez S, Rogers JD, Rogers AB, Nassar M, McEntyre J, Welch M, et al. Expansion of novel biosynthetic gene clusters from diverse environments using SanntiS. bioRxiv. 2023. doi: 10.1101/2023.08.14.552309.
 
+- [SeqKit](https://doi.org/10.1002/imt2.191)
+
+  > Shen W, Sipos B, Zhao L. SeqKit2: A Swiss army knife for sequence and alignment processing. iMeta. 2024;3(3):e191. doi: 10.1002/imt2.191.
+
 - [tabix](https://doi.org/10.1093/bioinformatics/btp352)
 
   > Li H, Handsaker B, Wysoker A, Fennell T, Ruan J, Homer N, et al. The Sequence Alignment/Map format and SAMtools. Bioinformatics. 2009;25(16):2078–2079. doi: 10.1093/bioinformatics/btp352.

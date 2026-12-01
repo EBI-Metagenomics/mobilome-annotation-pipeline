@@ -12,6 +12,7 @@ include { RENAME                 } from '../modules/local/rename_contigs'
 include { PRODIGAL               } from '../modules/nf-core/prodigal'
 include { ARAGORN                } from '../modules/local/aragorn'
 include { TRNAS_INTEGRATOR       } from '../modules/local/trnas_integrator'
+include { SEQKIT_REPLACE as PROTEINS_STRIP_STOP } from '../modules/nf-core/seqkit/replace/main'
 
 // Mobile genetic elements prediction modules
 include { INTEGRONFINDER         } from '../modules/local/integronfinder'
@@ -274,7 +275,7 @@ workflow MOBILOMEANNOTATION {
     // Determine which protein source to use per sample.
     // Schema dependentRequired guarantees proteins_gff and proteins_faa are always co-present,
     // so a simple join with remainder:true is sufficient to prefer user proteins over Prodigal.
-    def ch_proteins_source = ch_prodigal_proteins
+    def ch_proteins_selected = ch_prodigal_proteins
         .join(ch_user_proteins, remainder: true)
         .map { row ->
             // remainder:true appends a single null for the whole missing right side, so
@@ -287,6 +288,18 @@ workflow MOBILOMEANNOTATION {
                 ? tuple(meta, user_faa, user_gff)
                 : tuple(meta, prodigal_faa, prodigal_gff)
         }
+        .multiMap { meta, faa, gff ->
+            faa: tuple(meta, faa)
+            gff: tuple(meta, gff)
+        }
+
+    // Remove the trailing stop codon '*' from every protein, so that all the
+    // functional annotation subworkflows get the same protein set and tools that
+    // reject '*' (e.g. InterProScan, PathoFact2) do not fail.
+    PROTEINS_STRIP_STOP( ch_proteins_selected.faa, 'fasta' )
+
+    def ch_proteins_source = PROTEINS_STRIP_STOP.out.fastx
+        .join(ch_proteins_selected.gff)
     // Build BGC ch_inputs: tuple( val(meta), path(contigs), path(gff), path(proteins), path(ips_annot) )
     // Use 1kb-filtered renamed contigs when proteins come from Prodigal (contig IDs must match),
     // or the original assembly when the user provides their own proteins.
