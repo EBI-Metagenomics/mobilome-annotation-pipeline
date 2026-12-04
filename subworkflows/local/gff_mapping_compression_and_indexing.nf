@@ -1,10 +1,5 @@
 /* NF-CORE */
-include { TABIX_BGZIP as TABIX_BGZIP_CLEAN           } from '../../modules/nf-core/tabix/bgzip/main'
-include { TABIX_BGZIP as TABIX_BGZIP_EXTRA           } from '../../modules/nf-core/tabix/bgzip/main'
-include { TABIX_BGZIP as TABIX_BGZIP_FULL            } from '../../modules/nf-core/tabix/bgzip/main'
-include { TABIX_BGZIPTABIX as TABIX_BGZIPTABIX_CLEAN } from '../../modules/nf-core/tabix/bgziptabix/main'
-include { TABIX_BGZIPTABIX as TABIX_BGZIPTABIX_EXTRA } from '../../modules/nf-core/tabix/bgziptabix/main'
-include { TABIX_BGZIPTABIX as TABIX_BGZIPTABIX_FULL  } from '../../modules/nf-core/tabix/bgziptabix/main'
+include { HTSLIB_BGZIPTABIX } from '../../modules/nf-core/htslib/bgziptabix/main'
 
 /* LOCAL */
 include { GFF_MAPPING } from '../../modules/local/gff_mapping.nf'
@@ -16,11 +11,11 @@ workflow GFF_MAPPING_COMPRESSION_AND_INDEXING {
 
     main:
     /*
-     * This subworkflow generates GFF files using the gff_mapping module, then produces
-     * compressed and indexed versions (.gz and .csi). These files enable rendering GFFs
-     * in genome browsers such as JBrowse 2.
-     * 
-     * The workflow applies bgzip compression and tabix indexing:
+     * This subworkflow generates GFF files using the gff_mapping module. It then compresses
+     * and indexes them, together with the mobilome GFF from INTEGRATOR. These files enable
+     * rendering GFFs in genome browsers such as JBrowse 2.
+     *
+     * Each GFF is bgzipped once, then indexed twice:
      * - .gz.gzi index: enables efficient random access to bgzipped GFF files
      * - .gz.csi index: genomic region index optimized for large contigs and metagenomes
     */
@@ -31,41 +26,22 @@ workflow GFF_MAPPING_COMPRESSION_AND_INDEXING {
     GFF_MAPPING(ch_gff_inputs)
     ch_versions = ch_versions.mix(GFF_MAPPING.out.versions)
 
-    /**************/
-    /* GZI index */
-    /*************/
-    TABIX_BGZIP_CLEAN(
-        GFF_MAPPING.out.mobilome_clean_gff
-    )
-    ch_versions = ch_versions.mix(TABIX_BGZIP_CLEAN.out.versions)
+    // The mobilome GFF from INTEGRATOR is already sorted and uncompressed
+    def ch_gffs = ch_gff_inputs.map { row -> tuple(row[0], row[1]) }
+        .mix(
+            GFF_MAPPING.out.mobilome_clean_gff,
+            GFF_MAPPING.out.mobilome_extra_gff,
+            GFF_MAPPING.out.mobilome_full_gff,
+        )
 
-    TABIX_BGZIP_EXTRA(
-        GFF_MAPPING.out.mobilome_extra_gff
+    HTSLIB_BGZIPTABIX(
+        // No existing index to link and no tabix regions file
+        ch_gffs.map { meta, gff -> tuple(meta, gff, [], []) },
+        "compress", // action
+        true,       // make_index
+        "gff",      // out_ext, the output is {prefix}.gff.gz
     )
-    ch_versions = ch_versions.mix(TABIX_BGZIP_EXTRA.out.versions)
-
-    TABIX_BGZIP_FULL(
-        GFF_MAPPING.out.mobilome_full_gff
-    )
-    ch_versions = ch_versions.mix(TABIX_BGZIP_FULL.out.versions)
-
-    /**************/
-    /* CSI index */
-    /*************/
-    TABIX_BGZIPTABIX_CLEAN(
-        GFF_MAPPING.out.mobilome_clean_gff
-    )
-    ch_versions = ch_versions.mix(TABIX_BGZIPTABIX_CLEAN.out.versions)
-
-    TABIX_BGZIPTABIX_EXTRA(
-        GFF_MAPPING.out.mobilome_extra_gff
-    )
-    ch_versions = ch_versions.mix(TABIX_BGZIPTABIX_EXTRA.out.versions)
-
-    TABIX_BGZIPTABIX_FULL(
-        GFF_MAPPING.out.mobilome_full_gff
-    )
-    ch_versions = ch_versions.mix(TABIX_BGZIPTABIX_FULL.out.versions)
+    ch_versions = ch_versions.mix(HTSLIB_BGZIPTABIX.out.versions)
 
     emit:
     versions = ch_versions
