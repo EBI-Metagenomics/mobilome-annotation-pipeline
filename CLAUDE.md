@@ -86,7 +86,7 @@ Annotation manifest (`--annotation_manifest`, validated by `assets/schema_manife
    - `COMPOSITIONAL_OUTLIER_DETECTION` subworkflow — FASTA split into 20-sequence chunks, outlier scoring, BED merge; runs on 100kb+ contigs only
    - `VIRIFY_QC` — ingests an optional user-provided VIRify GFF
 
-3. **Integration** — `INTEGRATOR` runs `mge_integrator.py`, consolidating all predictions into `{prefix}_mobilome.gff.gz`. Predictions <500bp or with no CDS are discarded.
+3. **Integration** — `INTEGRATOR` runs `mge_integrator.py`, consolidating all predictions into `{prefix}_mobilome.gff` (sorted by start within each contig; bgzipped and indexed later by `GFF_MAPPING_COMPRESSION_AND_INDEXING`). Predictions <500bp or with no CDS are discarded.
 
 4. **Postprocessing**:
    - `FASTA_WRITER` — extracts mobilome sequences

@@ -1,0 +1,71 @@
+Changes in component 'nf-core/htslib/bgziptabix'
+'modules/nf-core/htslib/bgziptabix/environment.yml' is unchanged
+Changes in 'htslib/bgziptabix/meta.yml':
+--- modules/nf-core/htslib/bgziptabix/meta.yml
++++ modules/nf-core/htslib/bgziptabix/meta.yml
+@@ -116,6 +116,12 @@
+       - xz --version | sed '1! d; s/xz (XZ Utils) //':
+           type: eval
+           description: The expression to obtain the version of the tool
++  versions:
++    - versions.yml:
++        type: file
++        description: File containing software versions
++        pattern: "versions.yml"
++        ontologies: []
+ topics:
+   versions:
+     - - ${task.process}:
+
+Changes in 'htslib/bgziptabix/main.nf':
+--- modules/nf-core/htslib/bgziptabix/main.nf
++++ modules/nf-core/htslib/bgziptabix/main.nf
+@@ -23,6 +23,7 @@
+     // all htslib tools have the same version, we use bgzip
+     tuple val("${task.process}"), val('htslib'), eval("bgzip --version | sed '1! d; s/bgzip (htslib) //'"), topic: versions, emit: versions_htslib
+     tuple val("${task.process}"), val('xz'), eval("xz --version | sed '1! d; s/xz (XZ Utils) //'"), topic: versions, emit: versions_xz
++    path "versions.yml", emit: versions
+ 
+     when:
+     task.ext.when == null || task.ext.when
+@@ -78,6 +79,12 @@
+ 
+     ${gzi_cmd}
+     ${tabix_cmd}
++
++    cat <<-END_VERSIONS > versions.yml
++    "${task.process}":
++        htslib: \$(bgzip --version | sed '1! d; s/bgzip (htslib) //')
++        xz: \$(xz --version | sed '1! d; s/xz (XZ Utils) //')
++    END_VERSIONS
+     """
+ 
+     stub:
+@@ -93,7 +100,7 @@
+     outfile = action == "compress" ? (out_ext ? "${prefix}.${out_ext}.gz" : "${prefix}.gz") : (out_ext ? "${prefix}.${out_ext}" : "${prefix}")
+ 
+     def touch_cmd = action == "compress" ? "echo | bgzip -c" : "echo"
+-    def index_fmt = args2.contains('-C') ? 'csi' : 'tbi'
++    def index_fmt = args2.contains('-C') || args2.contains('--csi') ? 'csi' : 'tbi'
+     def tabix_cmd = make_index ? "touch ${outfile}.${index_fmt}" : ""
+     def link_tabix_cmd = make_index && infile_tbi ? "ln -s ${infile_tbi} ${outfile}.${infile_tbi.extension}" : ""
+     def gzi_cmd = make_gzi ? "touch ${outfile}.gzi" : ""
+@@ -105,5 +112,11 @@
+     ${gzi_cmd}
+     ${tabix_cmd}
+     ${link_tabix_cmd}
++
++    cat <<-END_VERSIONS > versions.yml
++    "${task.process}":
++        htslib: \$(bgzip --version | sed '1! d; s/bgzip (htslib) //')
++        xz: \$(xz --version | sed '1! d; s/xz (XZ Utils) //')
++    END_VERSIONS
+     """
+ }
+
+'modules/nf-core/htslib/bgziptabix/tests/main.nf.test' is unchanged
+'modules/nf-core/htslib/bgziptabix/tests/main.nf.test.snap' is unchanged
+'modules/nf-core/htslib/bgziptabix/tests/nextflow.config' is unchanged
+'modules/nf-core/htslib/bgziptabix/.conda-lock/linux_amd64-bd-0923e29158171c28_1.txt' is unchanged
+'modules/nf-core/htslib/bgziptabix/.conda-lock/linux_arm64-bd-3acc2684784cd5dc_1.txt' is unchanged
+************************************************************

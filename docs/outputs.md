@@ -11,7 +11,9 @@ sample/
 ├── sample_mobilome.fasta.gz
 ├── sample_overlap_report.txt
 ├── gff/
-│   ├── sample_mobilome.gff.gz
+│   ├── sample_mobilome.gff.gz                 # all MGEs; sorted, bgzip-compressed
+│   ├── sample_mobilome.gff.gz.csi
+│   ├── sample_mobilome.gff.gz.gzi
 │   │   # When user proteins+GFF are provided, the three derived files are named
 │   │   # sample_user_mobilome_{clean,extra,full}.gff.gz (baseline: the user GFF).
 │   │   # Otherwise they are named sample_mobilome_{clean,extra,full}.gff.gz
@@ -71,7 +73,8 @@ sample/
 
 ## Derived mobilome GFFs (clean / extra / full)
 
-The `gff/` directory holds the mobilome GFF (`sample_mobilome.gff.gz`) plus three derived
+The `gff/` directory holds the mobilome GFF (`sample_mobilome.gff.gz`, sorted by start within
+each contig, bgzip-compressed, with `.csi` and `.gzi` indexes) plus three derived
 GFFs produced by `gff_mapping.py`. Each merges the mobilome features with a baseline genes
 GFF: the user-provided proteins GFF when one is supplied (outputs named
 `sample_user_mobilome_*`), otherwise the pipeline's Prodigal/tRNA genes GFF (outputs named
