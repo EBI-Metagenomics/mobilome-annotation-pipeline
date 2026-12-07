@@ -180,6 +180,12 @@
             "git_sha": "5e748ff2b0f990949081c9e49792622eb3fe9ee9",
             "installed_by": ["amr_annotation"]
           },
+          "htslib/bgziptabix": {
+            "branch": "master",
+            "git_sha": "e316df2a11df4c74988d68a1147878d76c5972a0",
+            "installed_by": ["modules"],
+            "patch": "modules/nf-core/htslib/bgziptabix/htslib-bgziptabix.diff"
+          },
           "localcdsearch/annotate": {
             "branch": "master",
             "git_sha": "c7b8a51247112b76b89dd87b9dbe081085113590",
@@ -209,16 +215,6 @@
             "branch": "master",
             "git_sha": "5e748ff2b0f990949081c9e49792622eb3fe9ee9",
             "installed_by": ["amr_annotation"]
-          },
-          "tabix/bgzip": {
-            "branch": "master",
-            "git_sha": "f2cfcf9d3f6a2d123e6c44aefa788aa232204a7a",
-            "installed_by": ["modules"]
-          },
-          "tabix/bgziptabix": {
-            "branch": "master",
-            "git_sha": "f2cfcf9d3f6a2d123e6c44aefa788aa232204a7a",
-            "installed_by": ["modules"]
           },
           "untar": {
             "branch": "master",

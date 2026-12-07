@@ -18,11 +18,8 @@ process FASTA_WRITER {
     def is_assembly_compressed = assembly.name.endsWith(".gz")
     def assembly_file = assembly ? assembly.name.replace(".gz", "") : is_assembly_compressed
     """
-    # GFF file is always compressed
-    gzip -dc ${mobilome_nogenes} > ${prefix}_nogenes.gff
-
     # GFF is 1-based inclusive, BED is 0-based half-open
-    awk -F '\t' '{ if (NF == 9 ) print \$1 "\t" \$4 - 1 "\t" \$5 "\t" \$9}' ${prefix}_nogenes.gff | cut -d';' -f1 > mobilome_nogenes.bed
+    awk -F '\t' '{ if (NF == 9 ) print \$1 "\t" \$4 - 1 "\t" \$5 "\t" \$9}' ${mobilome_nogenes} | cut -d';' -f1 > mobilome_nogenes.bed
 
     # Handle assembly file (compressed or uncompressed)
     if [ "${is_assembly_compressed}" == "true" ]; then
@@ -37,7 +34,6 @@ process FASTA_WRITER {
 
 
     # Clean up temporary files
-    rm ${prefix}_nogenes.gff
     if [ "${is_assembly_compressed}" == "true" ]; then
          rm -f ${assembly_file}
     fi

@@ -13,7 +13,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import gzip
 import os
 import sys
 import subprocess
@@ -79,7 +78,7 @@ def test_mge_integrator_creates_output(tmp_path):
     result = _run_integrator([], tmp_path)
     assert result.returncode == 0, result.stderr
 
-    assert (tmp_path / "test_mobilome.gff.gz").exists()
+    assert (tmp_path / "test_mobilome.gff").exists()
     assert (tmp_path / "test_overlap_report.txt").exists()
     assert (tmp_path / "test_discarded_mge.txt").exists()
 
@@ -89,12 +88,31 @@ def test_mge_integrator_gff_matches_fixture(tmp_path):
     result = _run_integrator([], tmp_path)
     assert result.returncode == 0, result.stderr
 
-    with gzip.open(tmp_path / "test_mobilome.gff.gz", "rt") as fh:
+    with open(tmp_path / "test_mobilome.gff") as fh:
         actual = fh.read()
-    with gzip.open(FIXTURES / "expected/test_mobilome.gff.gz", "rt") as fh:
+    with open(FIXTURES / "expected/test_mobilome.gff") as fh:
         expected = fh.read()
 
     assert actual == expected
+
+
+def test_mge_integrator_gff_sorted_within_contig(tmp_path):
+    """Features are grouped by contig and sorted by start, as tabix indexing needs."""
+    result = _run_integrator([], tmp_path)
+    assert result.returncode == 0, result.stderr
+
+    seen_contigs, previous = [], None
+    with open(tmp_path / "test_mobilome.gff") as fh:
+        for line in fh:
+            if line.startswith("#"):
+                continue
+            contig, start = line.split("\t")[0], int(line.split("\t")[3])
+            if contig != previous:
+                assert contig not in seen_contigs, f"{contig} is not contiguous"
+                seen_contigs.append(contig)
+            else:
+                assert start >= previous_start, f"{contig} is not sorted by start"
+            previous, previous_start = contig, start
 
 
 def test_mge_integrator_all_viruses_present(tmp_path):
@@ -109,7 +127,7 @@ def test_mge_integrator_all_viruses_present(tmp_path):
     result = _run_integrator([], tmp_path)
     assert result.returncode == 0, result.stderr
 
-    with gzip.open(tmp_path / "test_mobilome.gff.gz", "rt") as fh:
+    with open(tmp_path / "test_mobilome.gff") as fh:
         content = fh.read()
 
     passing_contigs = [
@@ -139,7 +157,7 @@ def test_mge_integrator_checkv_attributes_in_gff(tmp_path):
     result = _run_integrator([], tmp_path)
     assert result.returncode == 0, result.stderr
 
-    with gzip.open(tmp_path / "test_mobilome.gff.gz", "rt") as fh:
+    with open(tmp_path / "test_mobilome.gff") as fh:
         lines = fh.readlines()
 
     viral_lines = [l for l in lines if "\tviral_sequence\t" in l]
@@ -158,7 +176,7 @@ def test_mge_integrator_provirus_contig(tmp_path):
     result = _run_integrator([], tmp_path)
     assert result.returncode == 0, result.stderr
 
-    with gzip.open(tmp_path / "test_mobilome.gff.gz", "rt") as fh:
+    with open(tmp_path / "test_mobilome.gff") as fh:
         content = fh.read()
 
     contig3_line = next(
@@ -173,7 +191,7 @@ def test_mge_integrator_empty_plasmid_summary(tmp_path):
     result = _run_integrator([], tmp_path)
     assert result.returncode == 0, result.stderr
 
-    with gzip.open(tmp_path / "test_mobilome.gff.gz", "rt") as fh:
+    with open(tmp_path / "test_mobilome.gff") as fh:
         content = fh.read()
 
     assert "\tplasmid\t" not in content
