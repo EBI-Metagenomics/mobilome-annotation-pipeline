@@ -27,7 +27,7 @@ workflow GFF_MAPPING_COMPRESSION_AND_INDEXING {
     ch_versions = ch_versions.mix(GFF_MAPPING.out.versions)
 
     // The mobilome GFF from INTEGRATOR is already sorted and uncompressed
-    def ch_gffs = ch_gff_inputs.map { row -> tuple(row[0], row[1]) }
+    ch_gffs = ch_gff_inputs.map { row -> tuple(row[0], row[1]) }
         .mix(
             GFF_MAPPING.out.mobilome_clean_gff,
             GFF_MAPPING.out.mobilome_extra_gff,
