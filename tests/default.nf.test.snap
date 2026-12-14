@@ -1,7 +1,7 @@
 {
     "Negative test of the mobile elements detection skipping pathofact annotation. Expect empty gff output file": {
         "content": [
-            21,
+            22,
             [
                 "neg_test",
                 "neg_test/gff",
@@ -67,7 +67,7 @@
     },
     "Pathofact integration test with annotation manifest. Expected a report of proteins with relevant annotation": {
         "content": [
-            34,
+            35,
             [
                 "MGYG000528118_sub",
                 "MGYG000528118_sub/MGYG000528118_sub_combined_report.tsv",
@@ -146,7 +146,7 @@
     },
     "Positive test: mobilome-only run on the pos_test assembly covering IS, integron, ICE, plasmid, prophage (VIRify), and CO": {
         "content": [
-            30,
+            31,
             [
                 "pipeline_info",
                 "pos_test",
