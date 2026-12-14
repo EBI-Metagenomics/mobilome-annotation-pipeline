@@ -1,0 +1,32 @@
+Changes in component 'ebi-metagenomics/pathofact2/toxins'
+'modules/ebi-metagenomics/pathofact2/toxins/environment.yml' is unchanged
+Changes in 'pathofact2/toxins/main.nf':
+--- modules/ebi-metagenomics/pathofact2/toxins/main.nf
++++ modules/ebi-metagenomics/pathofact2/toxins/main.nf
+@@ -22,23 +22,17 @@
+     def args = task.ext.args ?: ''
+     def prefix = task.ext.prefix ?: "${meta.id}"
+ 
+-    // Handle compressed input
+-    def is_compressed = fasta.getExtension() == "gz"
+-    def fasta_name = is_compressed ? fasta.getBaseName() : fasta
+-    def uncompress_input = is_compressed ? "gzip -c -d ${fasta} > ${fasta_name}" : ''
+-
+     // Handle compressed database
+     def db_is_tarball = pathofact2_db.toString().endsWith('.tar.gz') || pathofact2_db.toString().endsWith('.tgz')
+     def db_dir = db_is_tarball ? '.' : pathofact2_db
+     def uncompress_db = db_is_tarball ? "tar -xzf ${pathofact2_db}" : ''
+ 
+     """
+-    $uncompress_input
+     $uncompress_db
+ 
+     predict.py \\
+         ${args} \\
+-        -s ${fasta_name} \\
++        -s ${fasta} \\
+         -m ${db_dir}/Models/TOX/final_model.joblib \\
+         -v ${db_dir}/Models/TOX/ \\
+         --cpus ${task.cpus} \\
+'modules/ebi-metagenomics/pathofact2/toxins/meta.yml' is unchanged
+************************************************************

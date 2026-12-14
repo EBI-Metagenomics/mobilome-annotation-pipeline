@@ -67,7 +67,7 @@
     },
     "Pathofact integration test with annotation manifest. Expected a report of proteins with relevant annotation": {
         "content": [
-            35,
+            36,
             [
                 "MGYG000528118_sub",
                 "MGYG000528118_sub/MGYG000528118_sub_combined_report.tsv",

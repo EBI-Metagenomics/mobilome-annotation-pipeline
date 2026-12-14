@@ -22,43 +22,16 @@ process PATHOFACT2_VIRULENCE {
     def args = task.ext.args ?: ''
     def prefix = task.ext.prefix ?: "${meta.id}"
 
-    // Handle compressed input
-    def is_compressed = fasta.getExtension() == "gz"
-    def fasta_name = is_compressed ? fasta.getBaseName() : fasta
-    def uncompress_input = is_compressed ? "gzip -c -d ${fasta} > ${fasta_name}" : ''
-
     // Handle compressed database
     def db_is_tarball = pathofact2_db.toString().endsWith('.tar.gz') || pathofact2_db.toString().endsWith('.tgz')
     def db_dir = db_is_tarball ? '.' : pathofact2_db
     def uncompress_db = db_is_tarball ? "tar -xzf ${pathofact2_db}" : ''
     """
-    $uncompress_input
     $uncompress_db
-
-    python3 <<'PY'
-    from pathlib import Path
-
-    # Keep only proteins made of the 20 standard amino acids (trailing stop '*' removed).
-    VALID = set("ACDEFGHIKLMNPQRSTVWY")
-
-    infile = Path("${fasta_name}")
-    outfile = Path("cleaned_fasta.faa")
-
-    with infile.open("r") as fin, outfile.open("w") as fout:
-        for record in fin.read().split(">"):
-            if not record.strip():
-                continue
-
-            header, _, seq = record.partition("\\n")
-            seq = seq.replace("\\n", "").strip().upper().rstrip("*")
-
-            if seq and set(seq) <= VALID:
-                fout.write(f">{header}\\n{seq}\\n")
-    PY
 
     vf_prediction2.py \\
         ${args} \\
-        --file cleaned_fasta.faa \\
+        --file ${fasta} \\
         --model ${db_dir}/Models/VF/final_model.joblib \\
         --cpus ${task.cpus} \\
         --outfile ${prefix}_classifier_virulence.tsv

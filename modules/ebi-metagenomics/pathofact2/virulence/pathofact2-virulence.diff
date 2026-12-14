@@ -1,0 +1,31 @@
+Changes in component 'ebi-metagenomics/pathofact2/virulence'
+'modules/ebi-metagenomics/pathofact2/virulence/environment.yml' is unchanged
+Changes in 'pathofact2/virulence/main.nf':
+--- modules/ebi-metagenomics/pathofact2/virulence/main.nf
++++ modules/ebi-metagenomics/pathofact2/virulence/main.nf
+@@ -22,22 +22,16 @@
+     def args = task.ext.args ?: ''
+     def prefix = task.ext.prefix ?: "${meta.id}"
+ 
+-    // Handle compressed input
+-    def is_compressed = fasta.getExtension() == "gz"
+-    def fasta_name = is_compressed ? fasta.getBaseName() : fasta
+-    def uncompress_input = is_compressed ? "gzip -c -d ${fasta} > ${fasta_name}" : ''
+-
+     // Handle compressed database
+     def db_is_tarball = pathofact2_db.toString().endsWith('.tar.gz') || pathofact2_db.toString().endsWith('.tgz')
+     def db_dir = db_is_tarball ? '.' : pathofact2_db
+     def uncompress_db = db_is_tarball ? "tar -xzf ${pathofact2_db}" : ''
+     """
+-    $uncompress_input
+     $uncompress_db
+ 
+     vf_prediction2.py \\
+         ${args} \\
+-        --file ${fasta_name} \\
++        --file ${fasta} \\
+         --model ${db_dir}/Models/VF/final_model.joblib \\
+         --cpus ${task.cpus} \\
+         --outfile ${prefix}_classifier_virulence.tsv
+'modules/ebi-metagenomics/pathofact2/virulence/meta.yml' is unchanged
+************************************************************
