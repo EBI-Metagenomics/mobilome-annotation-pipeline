@@ -18,11 +18,13 @@ process GENOMAD {
     path "versions.yml", emit: versions
 
     script:
+    def args = task.ext.args ?: ''
     def prefix = task.ext.prefix ?: "${meta.id}"
     """
     if [ -s ${assembly_file} ]; then
-        genomad end-to-end ${assembly_file} \\
+        genomad end-to-end ${args} \\
             --threads ${task.cpus} \\
+            ${assembly_file} \\
             . ${genomad_db}
     else
         mkdir -p ${prefix}_5kb_contigs_summary

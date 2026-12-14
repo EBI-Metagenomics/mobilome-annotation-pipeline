@@ -6,6 +6,7 @@
 - [Downloading databases](#databases)
 - [Samplesheet format](#samplesheet)
 - [Running the pipeline](#running)
+- [Running on a laptop](#laptop)
 - [Functional annotation options](#functional)
 - [Annotation manifest (reuse mode)](#manifest)
 
@@ -152,6 +153,25 @@ nextflow run EBI-Metagenomics/mobilome-annotation-pipeline \
     -c my_paths.config \
     -profile singularity
 ```
+
+<a name="laptop"></a>
+
+## Running on a laptop
+
+Add the `local` profile, for example `-profile docker,local`. It caps each task at 8 CPUs,
+12 GB of memory and 8 h, so tasks that request more than the machine holds can still run.
+It also sets `--genomad_splits 8`.
+
+On macOS and Windows, Docker and Podman run inside their own virtual machine. Nextflow
+reads the resources of the host, not of that machine, so it can start tasks that the
+machine cannot hold. Give the virtual machine at least the memory of the profile in use
+(12 GB for `local`), in Docker Desktop under Settings → Resources. A task that asks for
+more memory than the machine holds is killed with signal 9. The error names the tool, not
+the memory, as in `mmseqs prefilter ... died with <Signals.SIGKILL: 9>`.
+
+`--genomad_splits <n>` splits the geNomad MMseqs2 search into chunks. Each chunk holds
+less of the 2.7 GB database in memory, so geNomad runs in less memory but takes longer.
+Raise the number when geNomad is killed for lack of memory.
 
 <a name="functional"></a>
 
