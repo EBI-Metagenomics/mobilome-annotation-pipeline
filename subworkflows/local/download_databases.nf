@@ -22,8 +22,21 @@ workflow DOWNLOAD_DATABASES {
     CHECKV_DOWNLOADDATABASE()
     // Nextflow stages the remote FASTA itself: the diamond container ships no curl.
     // meta.id doubles as the DB prefix, giving VFDB_setB_pro.dmnd.
+    // The VFDB server can answer automated requests with an HTML bot-check page instead of
+    // the file. Check the gzip magic bytes, so the run stops with a clear message.
+    def ch_vfdb = Channel.of([[id: 'VFDB_setB_pro'], file(params.vfdb_url)])
+        .map { meta, fasta ->
+            if (fasta.name.endsWith('.gz')) {
+                def magic = fasta.withInputStream { stream -> [stream.read(), stream.read()] }
+                if (magic != [0x1f, 0x8b]) {
+                    error("The VFDB file from '${params.vfdb_url}' is not gzip (the server probably sent an HTML page). " +
+                        "Download VFDB_setB_pro.fas.gz in a web browser and pass its local path with --vfdb_url.")
+                }
+            }
+            tuple(meta, fasta)
+        }
     DIAMOND_MAKEDB(
-        Channel.of([[id: 'VFDB_setB_pro'], file(params.vfdb_url)]),
+        ch_vfdb,
         [],
         [],
         []

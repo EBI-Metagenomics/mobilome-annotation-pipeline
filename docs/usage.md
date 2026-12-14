@@ -88,6 +88,16 @@ The versions and locations that `--download_dbs` fetches are params with default
 
 The geNomad Zenodo record holds several files. The database tarball is selected with `--file-index 1` in `conf/download_dbs.config`, so check that index when changing `--genomad_zenodo_id`.
 
+The VFDB server can block automated downloads and send an HTML bot-check page instead of the file. The download then stops with the message that the VFDB file is not gzip. In that case, download [`VFDB_setB_pro.fas.gz`](https://www.mgc.ac.cn/VFs/Down/VFDB_setB_pro.fas.gz) in a web browser, check it with `file VFDB_setB_pro.fas.gz` (it must say `gzip compressed data`), and run again with the local path and `-resume`:
+
+```bash
+nextflow run EBI-Metagenomics/mobilome-annotation-pipeline \
+    --download_dbs /path/to/dbs \
+    --vfdb_url /path/to/VFDB_setB_pro.fas.gz \
+    -profile docker \
+    -resume
+```
+
 <a name="samplesheet"></a>
 
 ## Samplesheet format
