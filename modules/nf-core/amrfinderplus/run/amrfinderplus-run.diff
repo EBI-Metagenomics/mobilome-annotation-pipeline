@@ -1,0 +1,16 @@
+Changes in component 'nf-core/amrfinderplus/run'
+'modules/nf-core/amrfinderplus/run/environment.yml' is unchanged
+Changes in 'amrfinderplus/run/main.nf':
+--- modules/nf-core/amrfinderplus/run/main.nf
++++ modules/nf-core/amrfinderplus/run/main.nf
+@@ -44,7 +44,7 @@
+     if [ "${is_compressed_db}" == "true" ]; then
+         mkdir amrfinderdb
+         tar xzvf ${db} -C amrfinderdb
+-    else
++    elif [ "${db}" != "amrfinderdb" ]; then
+         mv ${db} amrfinderdb
+     fi
+ 
+'modules/nf-core/amrfinderplus/run/meta.yml' is unchanged
+************************************************************

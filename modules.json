@@ -96,7 +96,8 @@
           "amrfinderplus/run": {
             "branch": "master",
             "git_sha": "9e87466af165c7fa800d7805a227249829d911c2",
-            "installed_by": ["amr_annotation"]
+            "installed_by": ["amr_annotation"],
+            "patch": "modules/nf-core/amrfinderplus/run/amrfinderplus-run.diff"
           },
           "amrfinderplus/update": {
             "branch": "master",

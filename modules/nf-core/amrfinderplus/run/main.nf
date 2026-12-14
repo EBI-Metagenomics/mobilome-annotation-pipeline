@@ -44,7 +44,7 @@ process AMRFINDERPLUS_RUN {
     if [ "${is_compressed_db}" == "true" ]; then
         mkdir amrfinderdb
         tar xzvf ${db} -C amrfinderdb
-    else
+    elif [ "${db}" != "amrfinderdb" ]; then
         mv ${db} amrfinderdb
     fi
 
