@@ -10,32 +10,14 @@ nextflow_process {
 
     test("Sequences cover the full 1-based inclusive GFF span") {
 
-        // FASTA_WRITER expects a compressed GFF
-        setup {
-            run("TABIX_BGZIP", alias: "BGZIP_GFF") {
-                script "modules/nf-core/tabix/bgzip/main.nf"
-                process {
-                    """
-                    input[0] = [
-                        [ id: 'fasta_writer_mobilome_nogenes' ],
-                        file("${projectDir}/modules/local/tests/data/fasta_writer_mobilome_nogenes.gff", checkIfExists: true)
-                    ]
-                    """
-                }
-            }
-        }
-
         when {
             process {
                 """
-                input[0] = BGZIP_GFF.out.output
-                    .map { _gff_meta, gff ->
-                        [
-                            [ id: 'test' ],
-                            file("${projectDir}/modules/local/tests/data/fasta_writer_assembly.fasta", checkIfExists: true),
-                            gff
-                        ]
-                    }
+                input[0] = [
+                    [ id: 'test' ],
+                    file("${projectDir}/modules/local/tests/data/fasta_writer_assembly.fasta", checkIfExists: true),
+                    file("${projectDir}/modules/local/tests/data/fasta_writer_mobilome_nogenes.gff", checkIfExists: true)
+                ]
                 """
             }
         }

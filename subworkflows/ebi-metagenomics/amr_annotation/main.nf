@@ -10,6 +10,7 @@ include { RGI_MAIN                         } from '../../../modules/nf-core/rgi/
 include { HAMRONIZATION_RGI                } from '../../../modules/nf-core/hamronization/rgi/main'
 include { HAMRONIZATION_DEEPARG            } from '../../../modules/nf-core/hamronization/deeparg/main'
 include { AMRINTEGRATOR                    } from '../../../modules/ebi-metagenomics/amrintegrator/main'
+// TODO: this needs to be either patched here - or pushed upstream to nf-modules
 include { REFORMAT_AMRFINDER_TSV           } from '../../../modules/local/reformat_amrfinder_tsv'
 
 workflow AMR_ANNOTATION {
@@ -80,6 +81,7 @@ workflow AMR_ANNOTATION {
             ch_versions = ch_versions.mix(RGI_CARDANNOTATION.out.versions.first())
         }
         else {
+            // TODO: this needs in the subworkflow patch (not sure why this is needed)
             // Use user-supplied database
             //rgi_db = ch_rgi_db
             //if (!rgi_db.contains("card_database_processed")) {

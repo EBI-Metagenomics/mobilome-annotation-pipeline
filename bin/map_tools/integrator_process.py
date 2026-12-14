@@ -14,8 +14,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import gzip
-
 def line_builder(id_to_print, source, seq_type, start, end, feat_id, description):
     attributes = feat_id + ";" + description
     to_print = "\t".join(
@@ -51,12 +49,14 @@ def gff_writer(
         "co": "MAP",
     }
 
-    with gzip.open(output_gff + ".gz", "wt") as to_gff:
+    # Features of each contig are sorted by start, as tabix indexing needs
+    with open(output_gff, "w") as to_gff:
         # Writing header
         to_gff.write('##gff-version 3' + '\n')
 
         for contig in contigs_elements:
             id_to_print = names_equiv[contig]
+            contig_lines = []
             for element in contigs_elements[contig]:
                 source = source_tools[element.split("_")[0]]
                 e_start = mge_data[element][2][0]
@@ -80,7 +80,7 @@ def gff_writer(
                             feature_id,
                             "flanking_site=IR_1",
                         )
-                        to_gff.write(gff_line + "\n")
+                        contig_lines.append(gff_line)
 
                         f_start = itr_sites[element][1][0]
                         f_end = itr_sites[element][1][1]
@@ -96,7 +96,7 @@ def gff_writer(
                             feature_id,
                             "flanking_site=IR_2",
                         )   
-                        to_gff.write(gff_line + "\n")
+                        contig_lines.append(gff_line)
 
                 elif "inf" in element:
                     seq_type = "integron"
@@ -117,7 +117,7 @@ def gff_writer(
                                 feature_id,
                                 "recombination_site=attC",
                             )
-                            to_gff.write(gff_line + "\n")
+                            contig_lines.append(gff_line)
 
                 elif "icf" in element:
                     if "IME" in mge_data[element][1]:
@@ -140,7 +140,7 @@ def gff_writer(
                             feature_id,
                             "flanking_site=DR_1",
                         )
-                        to_gff.write(gff_line + "\n")
+                        contig_lines.append(gff_line)
 
                         f_start = icf_dr[element][1][0]
                         f_end = icf_dr[element][1][1]
@@ -156,7 +156,7 @@ def gff_writer(
                             feature_id,
                             "flanking_site=DR_2",
                         )
-                        to_gff.write(gff_line + "\n")
+                        contig_lines.append(gff_line)
 
                 elif "vir" in element:
                     # Extracting the data type from the attributes line in VIRify and geNomad predictions:
@@ -222,7 +222,7 @@ def gff_writer(
                                 feature_id,
                                 extra_info,
                             )
-                            to_gff.write(gff_line + "\n")
+                            contig_lines.append(gff_line)
 
                 feature_id = id_collector(
                     id_to_print, e_start, e_end, seq_type
@@ -236,5 +236,10 @@ def gff_writer(
                     feature_id,
                     e_desc,
                 )
+                contig_lines.append(gff_line)
+
+            # Stable sort: flanking features keep their order relative to their parent
+            contig_lines.sort(key=lambda line: int(line.split("\t")[3]))
+            for gff_line in contig_lines:
                 to_gff.write(gff_line + "\n")
 
