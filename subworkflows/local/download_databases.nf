@@ -11,6 +11,7 @@ include { DEEPARG_DOWNLOADDATA                  } from '../../modules/nf-core/de
 include { ANTISMASH_ANTISMASHDOWNLOADDATABASES  } from '../../modules/nf-core/antismash/antismashdownloaddatabases/main'
 include { LOCALCDSEARCH_DOWNLOAD                } from '../../modules/nf-core/localcdsearch/download/main'
 include { RGI_DOWNLOADDB                        } from '../../modules/ebi-metagenomics/rgi/downloaddb/main'
+include { RGI_CARDANNOTATION                    } from '../../modules/nf-core/rgi/cardannotation/main'
 
 workflow DOWNLOAD_DATABASES {
     main:
@@ -47,6 +48,9 @@ workflow DOWNLOAD_DATABASES {
     AMRFINDERPLUS_UPDATE()
     DB_UNTAR_AMRFINDERPLUS(AMRFINDERPLUS_UPDATE.out.db)
     DEEPARG_DOWNLOADDATA()
+    // RGI_MAIN needs the annotated database, not the bare card.json, so run the
+    // annotation step here and publish its output as the rgi_db directory.
     RGI_DOWNLOADDB()
+    RGI_CARDANNOTATION(RGI_DOWNLOADDB.out.card_json)
     ANTISMASH_ANTISMASHDOWNLOADDATABASES()
 }

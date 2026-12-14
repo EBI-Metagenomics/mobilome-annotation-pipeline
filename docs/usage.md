@@ -66,7 +66,7 @@ params {
     // AMR
     amrfinderplus_db             = "/path/to/dbs/amrfinderplus/amrfinderdb"
     deeparg_db                   = "/path/to/dbs/deeparg/db"
-    rgi_db                       = "/path/to/dbs/rgi/card_dir"
+    rgi_db                       = "/path/to/dbs/rgi/card_database_processed"
 
     // BGC
     antismash_db                 = "/path/to/dbs/antismash/antismash_db"
