@@ -173,6 +173,18 @@ the memory, as in `mmseqs prefilter ... died with <Signals.SIGKILL: 9>`.
 less of the 2.7 GB database in memory, so geNomad runs in less memory but takes longer.
 Raise the number when geNomad is killed for lack of memory.
 
+### Apple silicon and other arm64 hosts
+
+Add the `arm` profile as well, for example `-profile docker,local,arm`. Most biocontainers
+hold x86-64 images only, which the host runs under emulation. GECCO fails there with a
+segmentation fault (exit status 139), because its polars build uses AVX2 instructions that
+the translation layer does not execute correctly. Rosetta does not avoid this. The profile
+gives GECCO a native arm64 image instead. Use the profile only on an arm64 host, because
+that image cannot run on x86-64.
+
+If another tool fails with status 139, the same cause is likely. Either add a native image
+for it to the `arm` profile, or skip that tool with its skip flag.
+
 <a name="functional"></a>
 
 ## Functional annotation options
