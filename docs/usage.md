@@ -45,7 +45,14 @@ This downloads and sets up all databases in parallel:
 | CARD | RGI | AMR gene detection |
 | antiSMASH DB | antiSMASH | BGC prediction |
 
-> **InterProScan** (~100 GB) is not included due to its size. Download it manually following the [InterProScan documentation](https://interproscan-docs.readthedocs.io/en/v5/HowToDownload.html) if you need it. It is only required for SanntiS BGC prediction; the pipeline can run without it.
+> **InterProScan** (~34 GB) is not included due to its size. Download it manually following the [InterProScan documentation](https://interproscan-docs.readthedocs.io/en/v5/HowToDownload.html) if you need it. It is only required for SanntiS BGC prediction; the pipeline can run without it.
+>
+> **Download the version that the pipeline uses, 5.76-107.0.** The data paths hold a version for each member database, for example `data/prosite/2025_01`. A different data pack holds other versions, and InterProScan then stops with `Cannot open data/prosite/<version>/prosite_patterns.dat : No such file or directory`. The `--interproscan_db_version` parameter only labels the output; it does not select the container.
+>
+> ```bash
+> wget http://ftp.ebi.ac.uk/pub/databases/interpro/iprscan/5/5.76-107.0/alt/interproscan-data-5.76-107.0.tar.gz
+> tar -xzf interproscan-data-5.76-107.0.tar.gz
+> ```
 
 On completion, the pipeline prints a ready-to-paste config block with the exact paths for your system. Save it to a file (e.g. `my_paths.config`) and pass it on every run with `-c my_paths.config`:
 
