@@ -348,13 +348,21 @@ workflow MOBILOMEANNOTATION {
     ch_versions = ch_versions.mix(BGC_ANNOTATION.out.versions)
     def ch_bgc_gff = BGC_ANNOTATION.out.bgc_output.map { meta, gff, _json -> tuple(meta, gff) }
 
-    // Samples without user-provided IPS will use local-cd-search (CDD) inside PATHOFACT2.
+    // IPS for PATHOFACT2 and COMBINEREPORTER: the samplesheet TSV, or the TSV that
+    // BGC_ANNOTATION generated with InterProScan. BGC_ANNOTATION.out.ips_tsv is empty
+    // with --skip_sanntis or --annotation_manifest; then only the samplesheet TSV applies.
+    // ch_user_ips has one item per sample ([] when absent), so there are no right-only rows.
+    def ch_ips = ch_user_ips
+        .join(BGC_ANNOTATION.out.ips_tsv, remainder: true)
+        .map { row -> tuple(row[0], row.size() > 2 && row[2] ? row[2] : row[1]) }
+
+    // Samples without IPS (user-provided or generated) use local-cd-search (CDD) inside PATHOFACT2.
     // .first() converts each single-file queue to a value channel so it broadcasts
     // to every sample task instead of being consumed by the first sample only.
     def ch_pathofact_gff
     if (!params.skip_virulence) {
         def ch_pathofact_inputs = ch_proteins_source
-            .join(ch_user_ips, remainder: true)
+            .join(ch_ips, remainder: true)
             .map { meta, proteins, gff, ips_tsv -> tuple(meta, proteins, gff, ips_tsv ?: []) }
         // Without pathofact_models, MAP fetches the models itself (same downloader as
         // --download_dbs) and hands PATHOFACT2 the tarball, which the toxins/virulence
@@ -437,7 +445,7 @@ workflow MOBILOMEANNOTATION {
         .join(ch_pathofact_gff, remainder: true)
         .join(AMR_ANNOTATION.out.gff, remainder: true)
         .join(ch_bgc_gff, remainder: true)
-        .join(ch_user_ips, remainder: true)
+        .join(ch_ips, remainder: true)
         .map { meta, mobilome, contig_map, pathofact, amr, bgc, ips ->
             tuple(meta, mobilome, pathofact ?: [], amr ?: [], bgc ?: [], ips ?: [], contig_map)
         }

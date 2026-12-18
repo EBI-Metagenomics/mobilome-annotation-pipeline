@@ -134,13 +134,14 @@ workflow PATHOFACT2 {
     // Use remainder:true + filter: samples where EXTRACTFASTA found no hits produce no
     // fasta → LOCALCDSEARCH never runs → prot_annot never emits for that sample.
     // Those samples are silently dropped rather than triggering a strict-join mismatch.
+    // The filter takes a single `row` and checks it positionally: a remainder row can
+    // have fewer items or nulls (e.g. [meta, null, tsv] when prot_annot is missing),
+    // and a destructured closure would fail on it.
     def ch_for_integrator = ch_gff
         .join(prot_annot, remainder: true)
-        .filter { meta, gff, prot -> gff != null && prot != null }
         .join(PATHOFACT2_EXTRACTFASTA.out.tsv, remainder: true)
-        .filter { meta, gff, prot, tsv -> tsv != null }
         .join(annot_type, remainder: true)
-        .filter { meta, gff, prot, tsv, type -> type != null }
+        .filter { row -> row.size() == 5 && row.every { item -> item != null } }
     PATHOFACT2_INTEGRATOR(ch_for_integrator)
 
     // Pass through as-is; empty channel is handled by remainder:true joins downstream
