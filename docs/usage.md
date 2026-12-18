@@ -6,6 +6,7 @@
 - [Downloading databases](#databases)
 - [Samplesheet format](#samplesheet)
 - [Running the pipeline](#running)
+- [Running on a laptop](#laptop)
 - [Functional annotation options](#functional)
 - [Annotation manifest (reuse mode)](#manifest)
 
@@ -44,7 +45,14 @@ This downloads and sets up all databases in parallel:
 | CARD | RGI | AMR gene detection |
 | antiSMASH DB | antiSMASH | BGC prediction |
 
-> **InterProScan** (~100 GB) is not included due to its size. Download it manually following the [InterProScan documentation](https://interproscan-docs.readthedocs.io/en/v5/HowToDownload.html) if you need it. It is only required for SanntiS BGC prediction; the pipeline can run without it.
+> **InterProScan** (~34 GB) is not included due to its size. Download it manually following the [InterProScan documentation](https://interproscan-docs.readthedocs.io/en/v5/HowToDownload.html) if you need it. It is only required for SanntiS BGC prediction; the pipeline can run without it.
+>
+> **Download the version that the pipeline uses, 5.76-107.0.** The data paths hold a version for each member database, for example `data/prosite/2025_01`. A different data pack holds other versions, and InterProScan then stops with `Cannot open data/prosite/<version>/prosite_patterns.dat : No such file or directory`. The `--interproscan_db_version` parameter only labels the output; it does not select the container.
+>
+> ```bash
+> wget http://ftp.ebi.ac.uk/pub/databases/interpro/iprscan/5/5.76-107.0/alt/interproscan-data-5.76-107.0.tar.gz
+> tar -xzf interproscan-data-5.76-107.0.tar.gz
+> ```
 
 On completion, the pipeline prints a ready-to-paste config block with the exact paths for your system. Save it to a file (e.g. `my_paths.config`) and pass it on every run with `-c my_paths.config`:
 
@@ -65,7 +73,7 @@ params {
     // AMR
     amrfinderplus_db             = "/path/to/dbs/amrfinderplus/amrfinderdb"
     deeparg_db                   = "/path/to/dbs/deeparg/db"
-    rgi_db                       = "/path/to/dbs/rgi/card_dir"
+    rgi_db                       = "/path/to/dbs/rgi/card_database_processed"
 
     // BGC
     antismash_db                 = "/path/to/dbs/antismash/antismash_db"
@@ -87,6 +95,16 @@ The versions and locations that `--download_dbs` fetches are params with default
 | `--vfdb_url` | VFDB `VFDB_setB_pro.fas.gz` | VFDB protein FASTA (URL or local path) |
 
 The geNomad Zenodo record holds several files. The database tarball is selected with `--file-index 1` in `conf/download_dbs.config`, so check that index when changing `--genomad_zenodo_id`.
+
+The VFDB server can block automated downloads and send an HTML bot-check page instead of the file. The download then stops with the message that the VFDB file is not gzip. In that case, download [`VFDB_setB_pro.fas.gz`](https://www.mgc.ac.cn/VFs/Down/VFDB_setB_pro.fas.gz) in a web browser, check it with `file VFDB_setB_pro.fas.gz` (it must say `gzip compressed data`), and run again with the local path and `-resume`:
+
+```bash
+nextflow run EBI-Metagenomics/mobilome-annotation-pipeline \
+    --download_dbs /path/to/dbs \
+    --vfdb_url /path/to/VFDB_setB_pro.fas.gz \
+    -profile docker \
+    -resume
+```
 
 <a name="samplesheet"></a>
 
@@ -142,6 +160,37 @@ nextflow run EBI-Metagenomics/mobilome-annotation-pipeline \
     -c my_paths.config \
     -profile singularity
 ```
+
+<a name="laptop"></a>
+
+## Running on a laptop
+
+Add the `local` profile, for example `-profile docker,local`. It caps each task at 8 CPUs,
+12 GB of memory and 8 h, so tasks that request more than the machine holds can still run.
+It also sets `--genomad_splits 8`.
+
+On macOS and Windows, Docker and Podman run inside their own virtual machine. Nextflow
+reads the resources of the host, not of that machine, so it can start tasks that the
+machine cannot hold. Give the virtual machine at least the memory of the profile in use
+(12 GB for `local`), in Docker Desktop under Settings → Resources. A task that asks for
+more memory than the machine holds is killed with signal 9. The error names the tool, not
+the memory, as in `mmseqs prefilter ... died with <Signals.SIGKILL: 9>`.
+
+`--genomad_splits <n>` splits the geNomad MMseqs2 search into chunks. Each chunk holds
+less of the 2.7 GB database in memory, so geNomad runs in less memory but takes longer.
+Raise the number when geNomad is killed for lack of memory.
+
+### Apple silicon and other arm64 hosts
+
+Add the `arm` profile as well, for example `-profile docker,local,arm`. Most biocontainers
+hold x86-64 images only, which the host runs under emulation. GECCO and MultiQC fail there
+with a segmentation fault (exit status 139), because their polars build uses AVX2
+instructions that the translation layer does not execute correctly. Rosetta does not avoid
+this. The profile gives GECCO and MultiQC native arm64 images instead. Use the profile only
+on an arm64 host, because these images cannot run on x86-64.
+
+If another tool fails with status 139, the same cause is likely. Either add a native image
+for it to the `arm` profile, or skip that tool with its skip flag.
 
 <a name="functional"></a>
 

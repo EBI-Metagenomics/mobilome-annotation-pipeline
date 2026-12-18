@@ -22,42 +22,17 @@ process PATHOFACT2_TOXINS {
     def args = task.ext.args ?: ''
     def prefix = task.ext.prefix ?: "${meta.id}"
 
-    // Handle compressed input
-    def is_compressed = fasta.getExtension() == "gz"
-    def fasta_name = is_compressed ? fasta.getBaseName() : fasta
-    def uncompress_input = is_compressed ? "gzip -c -d ${fasta} > ${fasta_name}" : ''
-
     // Handle compressed database
     def db_is_tarball = pathofact2_db.toString().endsWith('.tar.gz') || pathofact2_db.toString().endsWith('.tgz')
     def db_dir = db_is_tarball ? '.' : pathofact2_db
     def uncompress_db = db_is_tarball ? "tar -xzf ${pathofact2_db}" : ''
 
     """
-    $uncompress_input
     $uncompress_db
-
-    python3 <<'PY'
-    from pathlib import Path
-
-    infile = Path("${fasta_name}")
-    outfile = Path("cleaned_fasta.faa")
-
-    with infile.open("r") as fin, outfile.open("w") as fout:
-        records = fin.read().split(">")
-
-        for record in records:
-            if not record.strip():
-                continue
-
-            _, _, seq = record.partition("\\n")
-
-            if "X" not in seq.replace("\\n", ""):
-                fout.write(">" + record)
-    PY
 
     predict.py \\
         ${args} \\
-        -s cleaned_fasta.faa \\
+        -s ${fasta} \\
         -m ${db_dir}/Models/TOX/final_model.joblib \\
         -v ${db_dir}/Models/TOX/ \\
         --cpus ${task.cpus} \\

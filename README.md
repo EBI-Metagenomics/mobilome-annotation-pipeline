@@ -88,6 +88,8 @@ nextflow run EBI-Metagenomics/mobilome-annotation-pipeline \
     -profile singularity/docker
 ```
 
+To run on a laptop or workstation, add the `local` profile (for example `-profile docker,local`). It caps each task at 8 CPUs, 12 GB of memory and 8 h, so tasks that request more than the machine has can still run. Use it for both the database download and the main run.
+
 See [docs/usage.md](docs/usage.md) for the full samplesheet column reference, InterProScan details, skip flags, and mobilome-only mode.
 
 <a name="functional"></a>

@@ -48,12 +48,14 @@
           "pathofact2/toxins": {
             "branch": "main",
             "git_sha": "6f5e348bfee05621ef1d0423fbc96a09102dd825",
-            "installed_by": ["pathofact2"]
+            "installed_by": ["pathofact2"],
+            "patch": "modules/ebi-metagenomics/pathofact2/toxins/pathofact2-toxins.diff"
           },
           "pathofact2/virulence": {
             "branch": "main",
             "git_sha": "be4014b61ce2e776e0bd7afe7033ef2d6e4541bd",
-            "installed_by": ["pathofact2"]
+            "installed_by": ["pathofact2"],
+            "patch": "modules/ebi-metagenomics/pathofact2/virulence/pathofact2-virulence.diff"
           },
           "rgi/downloaddb": {
             "branch": "main",
@@ -82,7 +84,8 @@
           "pathofact2": {
             "branch": "main",
             "git_sha": "b3e8397401a6dae903d4290d913a7d34e8cf770b",
-            "installed_by": ["subworkflows"]
+            "installed_by": ["subworkflows"],
+            "patch": "subworkflows/ebi-metagenomics/pathofact2/pathofact2.diff"
           }
         }
       }
@@ -93,7 +96,8 @@
           "amrfinderplus/run": {
             "branch": "master",
             "git_sha": "9e87466af165c7fa800d7805a227249829d911c2",
-            "installed_by": ["amr_annotation"]
+            "installed_by": ["amr_annotation"],
+            "patch": "modules/nf-core/amrfinderplus/run/amrfinderplus-run.diff"
           },
           "amrfinderplus/update": {
             "branch": "master",
@@ -215,6 +219,16 @@
             "branch": "master",
             "git_sha": "5e748ff2b0f990949081c9e49792622eb3fe9ee9",
             "installed_by": ["amr_annotation"]
+          },
+          "seqkit/grep": {
+            "branch": "master",
+            "git_sha": "b37c02fb23e80372e4857dc6695b699d62fea612",
+            "installed_by": ["modules"]
+          },
+          "seqkit/replace": {
+            "branch": "master",
+            "git_sha": "e50d1344ef15a129d152ea6bf26b732d2e64d0e4",
+            "installed_by": ["modules"]
           },
           "untar": {
             "branch": "master",

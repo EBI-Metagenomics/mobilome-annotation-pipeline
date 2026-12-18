@@ -12,6 +12,7 @@ include { RENAME                 } from '../modules/local/rename_contigs'
 include { PRODIGAL               } from '../modules/nf-core/prodigal'
 include { ARAGORN                } from '../modules/local/aragorn'
 include { TRNAS_INTEGRATOR       } from '../modules/local/trnas_integrator'
+include { SEQKIT_REPLACE as PROTEINS_STRIP_STOP } from '../modules/nf-core/seqkit/replace/main'
 
 // Mobile genetic elements prediction modules
 include { INTEGRONFINDER         } from '../modules/local/integronfinder'
@@ -274,7 +275,7 @@ workflow MOBILOMEANNOTATION {
     // Determine which protein source to use per sample.
     // Schema dependentRequired guarantees proteins_gff and proteins_faa are always co-present,
     // so a simple join with remainder:true is sufficient to prefer user proteins over Prodigal.
-    def ch_proteins_source = ch_prodigal_proteins
+    def ch_proteins_selected = ch_prodigal_proteins
         .join(ch_user_proteins, remainder: true)
         .map { row ->
             // remainder:true appends a single null for the whole missing right side, so
@@ -287,6 +288,18 @@ workflow MOBILOMEANNOTATION {
                 ? tuple(meta, user_faa, user_gff)
                 : tuple(meta, prodigal_faa, prodigal_gff)
         }
+        .multiMap { meta, faa, gff ->
+            faa: tuple(meta, faa)
+            gff: tuple(meta, gff)
+        }
+
+    // Remove the trailing stop codon '*' from every protein, so that all the
+    // functional annotation subworkflows get the same protein set and tools that
+    // reject '*' (e.g. InterProScan, PathoFact2) do not fail.
+    PROTEINS_STRIP_STOP( ch_proteins_selected.faa, 'fasta' )
+
+    def ch_proteins_source = PROTEINS_STRIP_STOP.out.fastx
+        .join(ch_proteins_selected.gff)
     // Build BGC ch_inputs: tuple( val(meta), path(contigs), path(gff), path(proteins), path(ips_annot) )
     // Use 1kb-filtered renamed contigs when proteins come from Prodigal (contig IDs must match),
     // or the original assembly when the user provides their own proteins.
@@ -335,13 +348,21 @@ workflow MOBILOMEANNOTATION {
     ch_versions = ch_versions.mix(BGC_ANNOTATION.out.versions)
     def ch_bgc_gff = BGC_ANNOTATION.out.bgc_output.map { meta, gff, _json -> tuple(meta, gff) }
 
-    // Samples without user-provided IPS will use local-cd-search (CDD) inside PATHOFACT2.
+    // IPS for PATHOFACT2 and COMBINEREPORTER: the samplesheet TSV, or the TSV that
+    // BGC_ANNOTATION generated with InterProScan. BGC_ANNOTATION.out.ips_tsv is empty
+    // with --skip_sanntis or --annotation_manifest; then only the samplesheet TSV applies.
+    // ch_user_ips has one item per sample ([] when absent), so there are no right-only rows.
+    def ch_ips = ch_user_ips
+        .join(BGC_ANNOTATION.out.ips_tsv, remainder: true)
+        .map { row -> tuple(row[0], row.size() > 2 && row[2] ? row[2] : row[1]) }
+
+    // Samples without IPS (user-provided or generated) use local-cd-search (CDD) inside PATHOFACT2.
     // .first() converts each single-file queue to a value channel so it broadcasts
     // to every sample task instead of being consumed by the first sample only.
     def ch_pathofact_gff
     if (!params.skip_virulence) {
         def ch_pathofact_inputs = ch_proteins_source
-            .join(ch_user_ips, remainder: true)
+            .join(ch_ips, remainder: true)
             .map { meta, proteins, gff, ips_tsv -> tuple(meta, proteins, gff, ips_tsv ?: []) }
         // Without pathofact_models, MAP fetches the models itself (same downloader as
         // --download_dbs) and hands PATHOFACT2 the tarball, which the toxins/virulence
@@ -424,7 +445,7 @@ workflow MOBILOMEANNOTATION {
         .join(ch_pathofact_gff, remainder: true)
         .join(AMR_ANNOTATION.out.gff, remainder: true)
         .join(ch_bgc_gff, remainder: true)
-        .join(ch_user_ips, remainder: true)
+        .join(ch_ips, remainder: true)
         .map { meta, mobilome, contig_map, pathofact, amr, bgc, ips ->
             tuple(meta, mobilome, pathofact ?: [], amr ?: [], bgc ?: [], ips ?: [], contig_map)
         }

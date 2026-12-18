@@ -10,6 +10,7 @@ include { LOCALCDSEARCH_DOWNLOAD   } from '../../../modules/nf-core/localcdsearc
 include { DIAMOND_BLASTP           } from '../../../modules/nf-core/diamond/blastp/main'
 include { DIAMOND_MAKEDB           } from '../../../modules/nf-core/diamond/makedb/main'
 include { WGET                     } from '../../../modules/nf-core/wget/main'
+include { SEQKIT_GREP as PATHOFACT2_FILTER_PROTEINS } from '../../../modules/nf-core/seqkit/grep/main'
 
 workflow PATHOFACT2 {
     take:
@@ -26,11 +27,10 @@ workflow PATHOFACT2 {
     // Extract individual components from input channel.
     // multiMap is required here to broadcast all samples to all outputs;
     // multiple .map{} calls on the same queue channel would split items between operators.
-    // ch_faa is consumed 4 times (toxins, virulence, diamond, extractfasta), so each
+    // ch_faa is consumed 3 times (filter, diamond, extractfasta), so each
     // consumer gets its own named multiMap output to avoid queue splitting.
     def ch_inputs_split = ch_inputs.multiMap { meta, aminoacids, cds_gff, ips_tsv ->
-        faa_toxins:    tuple(meta, aminoacids)
-        faa_virulence: tuple(meta, aminoacids)
+        faa_filter:    tuple(meta, aminoacids)
         faa_diamond:   tuple(meta, aminoacids)
         faa_extract:   tuple(meta, aminoacids)
         gff: tuple(meta, cds_gff)
@@ -78,10 +78,19 @@ workflow PATHOFACT2 {
         cdd_database = LOCALCDSEARCH_DOWNLOAD.out.db
     }
 
-    // Running prediction
-    PATHOFACT2_TOXINS( ch_inputs_split.faa_toxins, pathofact_models )
+    // The PathoFact2 classifiers accept only the 20 standard amino acids.
+    // Drop proteins with any other residue (X, internal '*', etc.); the search pattern
+    // and options are set in ext.args. Input proteins must not carry a trailing '*'.
+    PATHOFACT2_FILTER_PROTEINS( ch_inputs_split.faa_filter, [], 'fa' )
+    def ch_faa_filtered = PATHOFACT2_FILTER_PROTEINS.out.filter.multiMap { meta, faa ->
+        toxins:    tuple(meta, faa)
+        virulence: tuple(meta, faa)
+    }
 
-    PATHOFACT2_VIRULENCE( ch_inputs_split.faa_virulence, pathofact_models )
+    // Running prediction
+    PATHOFACT2_TOXINS( ch_faa_filtered.toxins, pathofact_models )
+
+    PATHOFACT2_VIRULENCE( ch_faa_filtered.virulence, pathofact_models )
 
     // Searching for hits in VFDB
     DIAMOND_BLASTP( ch_inputs_split.faa_diamond, vfdb_diamond_db, 6, 'qseqid sseqid pident length qlen slen evalue bitscore')
@@ -125,13 +134,14 @@ workflow PATHOFACT2 {
     // Use remainder:true + filter: samples where EXTRACTFASTA found no hits produce no
     // fasta → LOCALCDSEARCH never runs → prot_annot never emits for that sample.
     // Those samples are silently dropped rather than triggering a strict-join mismatch.
+    // The filter takes a single `row` and checks it positionally: a remainder row can
+    // have fewer items or nulls (e.g. [meta, null, tsv] when prot_annot is missing),
+    // and a destructured closure would fail on it.
     def ch_for_integrator = ch_gff
         .join(prot_annot, remainder: true)
-        .filter { meta, gff, prot -> gff != null && prot != null }
         .join(PATHOFACT2_EXTRACTFASTA.out.tsv, remainder: true)
-        .filter { meta, gff, prot, tsv -> tsv != null }
         .join(annot_type, remainder: true)
-        .filter { meta, gff, prot, tsv, type -> type != null }
+        .filter { row -> row.size() == 5 && row.every { item -> item != null } }
     PATHOFACT2_INTEGRATOR(ch_for_integrator)
 
     // Pass through as-is; empty channel is handled by remainder:true joins downstream

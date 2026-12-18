@@ -64,7 +64,7 @@ workflow {
                     // AMR
                     amrfinderplus_db             = "${db_dir}/amrfinderplus/amrfinderdb"
                     deeparg_db                   = "${db_dir}/deeparg/db"
-                    rgi_db                       = "${db_dir}/rgi/card_dir"
+                    rgi_db                       = "${db_dir}/rgi/card_database_processed"
 
                     // BGC
                     antismash_db                 = "${db_dir}/antismash/antismash_db"

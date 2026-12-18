@@ -112,6 +112,13 @@
           "description": "Score threshold for compositional outlier detection.",
           "help_text": "Minimum score threshold for identifying compositional outliers in genomic sequences. Higher values are more stringent.",
           "fa_icon": "fas fa-chart-line"
+        },
+        "genomad_splits": {
+          "type": "integer",
+          "description": "Number of chunks for the geNomad MMseqs2 search.",
+          "help_text": "Splits the MMseqs2 search against the geNomad database into chunks, which lowers the peak memory at the cost of speed. Leave unset to let geNomad choose. Raise it when MMseqs2 is killed for lack of memory. The `local` profile sets 8.",
+          "minimum": 1,
+          "fa_icon": "fas fa-memory"
         }
       }
     },
